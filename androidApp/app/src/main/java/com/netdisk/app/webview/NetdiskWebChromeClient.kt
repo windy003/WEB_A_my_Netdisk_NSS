@@ -153,6 +153,8 @@ class NetdiskWebChromeClient(
 
     companion object {
         private const val TAG = "NetdiskWebChromeClient"
-        const val FILE_CHOOSER_REQUEST_CODE = 1001
+        // 必须与 MainActivity 中的其他 requestCode 不重复，否则文件选择结果会被
+        // 当成别的请求处理，导致 WebView 收不到文件、上传失败
+        const val FILE_CHOOSER_REQUEST_CODE = 2001
     }
 }
