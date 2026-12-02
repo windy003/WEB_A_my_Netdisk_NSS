@@ -36,7 +36,8 @@ CONFIG = {
     'HOST': os.getenv('HOST', '0.0.0.0'),
     'DEBUG': os.getenv('DEBUG', 'True').lower() == 'true',
     'RECYCLE_BIN': '回收站',  # 回收站文件夹名称
-    'RECYCLE_DAYS': 30  # 回收站保留天数
+    'RECYCLE_DAYS': 30,  # 回收站保留天数
+    'STREAM_TOKEN_DAYS': int(os.getenv('STREAM_TOKEN_DAYS', 30))  # 流媒体 token 有效期(天)
 }
 
 app.config['MAX_CONTENT_LENGTH'] = CONFIG['MAX_UPLOAD_SIZE']
@@ -61,11 +62,11 @@ def verify_stream_token(token):
     if not token:
         return False
 
-    # 检查 token 是否存在且未过期(7天有效期)
+    # 检查 token 是否存在且未过期
     for username, token_data in USER_TOKENS.items():
         if token_data['token'] == token:
             # 检查是否过期
-            if datetime.now() - token_data['created_at'] < timedelta(days=7):
+            if datetime.now() - token_data['created_at'] < timedelta(days=CONFIG['STREAM_TOKEN_DAYS']):
                 return True
             else:
                 # Token 过期,删除它
@@ -365,7 +366,7 @@ def get_stream_token_api():
     if username in USER_TOKENS:
         token_data = USER_TOKENS[username]
         # 检查是否过期
-        if datetime.now() - token_data['created_at'] < timedelta(days=7):
+        if datetime.now() - token_data['created_at'] < timedelta(days=CONFIG['STREAM_TOKEN_DAYS']):
             token = token_data['token']
         else:
             # 过期了,生成新的
@@ -377,7 +378,7 @@ def get_stream_token_api():
     return jsonify({
         'success': True,
         'token': token,
-        'expires_in_days': 7
+        'expires_in_days': CONFIG['STREAM_TOKEN_DAYS']
     })
 
 
