@@ -23,8 +23,8 @@ app.config['TEMPLATES_AUTO_RELOAD'] = True
 app.jinja_env.auto_reload = True
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
 
-# 设置会话持久化时间为30天
-app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
+# 设置会话持久化时间为1年（每次访问自动续期）
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=365)
 
 # 从环境变量读取配置
 CONFIG = {
