@@ -1,5 +1,6 @@
 package com.netdisk.app.storage
 
+import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -177,7 +178,7 @@ class NetdiskDownloadManager(private val context: Context) {
                     showCompletedNotification(downloadId.toInt(), filename, true, destFile)
 
                     if (isMhtmlFile(filename)) {
-                        openWithExternalBrowser(destFile, filename)
+                        openWithExternalBrowser(destFile)
                     }
 
                 } catch (e: Exception) {
@@ -226,14 +227,18 @@ class NetdiskDownloadManager(private val context: Context) {
         // Add click action to open file if successful
         if (success && file != null) {
             try {
-                val uri = FileProvider.getUriForFile(
-                    context,
-                    "${context.packageName}.fileprovider",
-                    file
-                )
-                val intent = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(uri, getMimeType(filename))
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                val intent = if (isMhtmlFile(filename)) {
+                    MhtmlOpenHelper.createChooser(context, file)
+                } else {
+                    val uri = FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.fileprovider",
+                        file
+                    )
+                    Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, getMimeType(filename))
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
                 }
                 val pendingIntent = PendingIntent.getActivity(
                     context,
@@ -290,27 +295,23 @@ class NetdiskDownloadManager(private val context: Context) {
      * shows up together in a single chooser instead of only the apps that happen
      * to match whichever exact type is checked first.
      */
-    private fun openWithExternalBrowser(file: File, filename: String) {
+    private fun openWithExternalBrowser(file: File) {
         try {
-            val uri = FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.fileprovider",
-                file
-            )
-
             mainHandler.post {
-                val chooserTarget = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(uri, "*/*")
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
                 try {
-                    context.startActivity(
-                        Intent.createChooser(chooserTarget, "选择打开方式").apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                    )
+                    // Try the in-app browser list first. The OEM resolver on some
+                    // ROMs only surfaces the system browser, so it cannot be
+                    // relied on to offer installed third-party browsers.
+                    val activity = context as? Activity
+                    val pickerShown = activity != null &&
+                        !activity.isFinishing &&
+                        MhtmlOpenHelper.showPicker(activity, file)
+
+                    if (!pickerShown) {
+                        context.startActivity(MhtmlOpenHelper.createChooser(context, file))
+                    }
                 } catch (e: Exception) {
+                    Log.e(TAG, "Error opening file with external browser: ${e.message}", e)
                     Toast.makeText(context, "未找到可打开的浏览器，请在\"下载\"列表中手动打开", Toast.LENGTH_LONG).show()
                 }
             }
