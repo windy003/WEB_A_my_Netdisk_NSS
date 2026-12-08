@@ -18,8 +18,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.netdisk.app.R
 import com.netdisk.app.models.DownloadRecord
 import com.netdisk.app.models.DownloadStatus
+import com.netdisk.app.storage.BrowserOpenHelper
 import com.netdisk.app.storage.DownloadHistoryManager
-import com.netdisk.app.storage.MhtmlOpenHelper
 import java.io.File
 
 class DownloadsActivity : AppCompatActivity() {
@@ -153,9 +153,9 @@ class DownloadsActivity : AppCompatActivity() {
         }
 
         try {
-            if (isMhtmlFile(file.name)) {
-                if (!MhtmlOpenHelper.showPicker(this, file)) {
-                    startActivity(MhtmlOpenHelper.createChooser(this, file))
+            if (BrowserOpenHelper.opensInBrowser(file.name)) {
+                if (!BrowserOpenHelper.showPicker(this, file)) {
+                    startActivity(BrowserOpenHelper.createChooser(this, file))
                 }
                 return
             }
@@ -179,11 +179,6 @@ class DownloadsActivity : AppCompatActivity() {
         } catch (e: Exception) {
             Toast.makeText(this, R.string.open_file_error, Toast.LENGTH_SHORT).show()
         }
-    }
-
-    private fun isMhtmlFile(filename: String): Boolean {
-        val extension = filename.substringAfterLast('.', "").lowercase()
-        return extension == "mhtml" || extension == "mht"
     }
 
     private fun getMimeType(filename: String): String {

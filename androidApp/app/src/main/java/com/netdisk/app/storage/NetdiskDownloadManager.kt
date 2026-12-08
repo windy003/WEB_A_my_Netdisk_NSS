@@ -177,7 +177,7 @@ class NetdiskDownloadManager(private val context: Context) {
 
                     showCompletedNotification(downloadId.toInt(), filename, true, destFile)
 
-                    if (isMhtmlFile(filename)) {
+                    if (BrowserOpenHelper.opensInBrowser(filename)) {
                         openWithExternalBrowser(destFile)
                     }
 
@@ -227,8 +227,8 @@ class NetdiskDownloadManager(private val context: Context) {
         // Add click action to open file if successful
         if (success && file != null) {
             try {
-                val intent = if (isMhtmlFile(filename)) {
-                    MhtmlOpenHelper.createChooser(context, file)
+                val intent = if (BrowserOpenHelper.opensInBrowser(filename)) {
+                    BrowserOpenHelper.createChooser(context, file)
                 } else {
                     val uri = FileProvider.getUriForFile(
                         context,
@@ -278,18 +278,14 @@ class NetdiskDownloadManager(private val context: Context) {
         }
     }
 
-    private fun isMhtmlFile(filename: String): Boolean {
-        val extension = filename.substringAfterLast('.', "").lowercase()
-        return extension == "mhtml" || extension == "mht"
-    }
-
     /**
      * Opens the downloaded file with an external browser app. WebView's own MHTML
-     * renderer is unreliable for locally saved archives, so this hands off to
+     * renderer is unreliable for locally saved archives, and plain-text files
+     * have no good viewer among the download apps, so this hands both off to
      * whatever browser (e.g. Chrome) the user has installed, via ACTION_VIEW.
      *
      * Different browsers register different MIME types for viewing a local
-     * content:// mhtml file (e.g. "text/html" vs "multipart/related"). Querying
+     * content:// file (e.g. "text/html" vs "multipart/related"). Querying
      * with a wildcard MIME type (rather than trying one exact type at a time)
      * ensures every matching app, regardless of which exact MIME type it declared,
      * shows up together in a single chooser instead of only the apps that happen
@@ -305,10 +301,10 @@ class NetdiskDownloadManager(private val context: Context) {
                     val activity = context as? Activity
                     val pickerShown = activity != null &&
                         !activity.isFinishing &&
-                        MhtmlOpenHelper.showPicker(activity, file)
+                        BrowserOpenHelper.showPicker(activity, file)
 
                     if (!pickerShown) {
-                        context.startActivity(MhtmlOpenHelper.createChooser(context, file))
+                        context.startActivity(BrowserOpenHelper.createChooser(context, file))
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Error opening file with external browser: ${e.message}", e)
